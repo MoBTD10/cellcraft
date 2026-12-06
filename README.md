@@ -47,25 +47,6 @@ CellCraft is a minimal AI-powered spreadsheet studio for working with `.xlsx`, `
 - **Vanilla HTML5, CSS3, and ES Modules:** No bundler, framework, or Node build step required—can be served directly from GitHub Pages.
 - **Google Fonts (`Inter` & `JetBrains Mono`):** Loaded in `frontend/index.html` for UI text, formulas, and monospace table/code display.
 
-## Deploy
-
-### 1. Backend (Render / Railway / Fly.io / VPS)
-Upload `backend/main.py` and `backend/requirements.txt`, install dependencies (`pip install -r requirements.txt`), and run:
-
-```bash
-uvicorn main:app --host 0.0.0.0 --port $PORT
-```
-
-Optional environment variables:
-- `ALLOWED_ORIGINS`: Comma-separated allowed frontend origins (defaults to `*`)
-- `APP_REFERER`: Referer header sent to OpenRouter (defaults to `https://github.com`)
-- `EXCEL_HELPER_UPLOAD_DIR`: Custom directory for temporary uploaded session files (defaults to `backend/runtime_uploads`)
-
-### 2. Frontend (GitHub Pages)
-1. Optional: edit `DEFAULT_BACKEND_URL` at line 3 of `frontend/app.js` to your deployed backend URL (e.g. `https://your-api.onrender.com`).
-2. Upload `frontend/index.html`, `frontend/styles.css`, and `frontend/app.js` to your GitHub Pages repository/branch.
-3. Users can also enter or change the Backend Server URL directly on the startup screen (or pass `?backend=https://...` in the URL).
-
 ## Run Locally
 
 Start the backend:
