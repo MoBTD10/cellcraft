@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CellCraft — Minimal AI Excel Helper</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="grid-backdrop" aria-hidden="true"></div>
+
+  <!-- Stage 1: OpenRouter API Key & Backend Connection -->
+  <main id="key-gate" class="key-gate">
+    <section class="key-card" aria-labelledby="gate-title">
+      <div class="brand-emblem" aria-hidden="true">
+        <span></span><span></span><span></span>
+        <span></span><span class="active-cell">fx</span><span></span>
+        <span></span><span></span><span></span>
+      </div>
+      <p class="eyebrow">Qwen 2.5 Coder 32B · OpenRouter</p>
+      <h1 id="gate-title">CellCraft</h1>
+      <p class="gate-subtitle">
+        A minimal spreadsheet studio. Upload an Excel or CSV file to detect errors, fix formulas with Python, or ask Excel questions in chat.
+      </p>
+
+      <form id="key-form" class="key-form" novalidate>
+        <div class="field-group">
+          <label for="api-key-input" class="field-label">OpenRouter API Key</label>
+          <div class="input-wrap">
+            <input
+              id="api-key-input"
+              type="password"
+              placeholder="sk-or-v1-..."
+              autocomplete="off"
+              spellcheck="false"
+              required
+            />
+            <button type="button" id="toggle-key-vis" class="icon-btn" title="Show or hide key" aria-label="Toggle API key visibility">
+              Show
+            </button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="backend-url-input" class="field-label">Backend Server URL</label>
+          <div class="input-wrap">
+            <input
+              id="backend-url-input"
+              type="url"
+              placeholder="https://your-backend.example.com"
+              autocomplete="off"
+              spellcheck="false"
+              required
+            />
+          </div>
+        </div>
+
+        <button type="submit" id="verify-btn" class="primary-btn">
+          <span class="btn-label">Connect &amp; Start</span>
+        </button>
+      </form>
+
+      <p id="key-error" class="inline-error hidden" role="alert"></p>
+      <p class="privacy-note">
+        Your API key stays in browser session memory only and is never written to disk. Strictly scoped to Excel &amp; spreadsheet queries.
+      </p>
+    </section>
+  </main>
+
+  <!-- Stage 2: Main Minimal Studio Workspace -->
+  <div id="workspace" class="workspace hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="mini-emblem" aria-hidden="true">fx</div>
+        <span class="wordmark">CellCraft</span>
+        <span class="model-pill">qwen-2.5-coder-32b</span>
+      </div>
+
+      <div class="topbar-right">
+        <div id="file-pill" class="file-pill hidden">
+          <span id="file-pill-name" class="mono"></span>
+          <span id="file-pill-issues" class="issue-badge hidden"></span>
+          <button type="button" id="toggle-preview-btn" class="ghost-btn">Preview</button>
+          <a id="header-download-btn" class="download-chip hidden" href="#" download>Download Edited</a>
+        </div>
+
+        <button type="button" id="change-key-btn" class="ghost-btn" title="Update OpenRouter API key or backend URL">
+          <span class="status-dot"></span>
+          Settings
+        </button>
+      </div>
+    </header>
+
+    <!-- Collapsible Workbook Preview & Diagnostics Drawer -->
+    <section id="preview-drawer" class="preview-drawer hidden" aria-label="Workbook preview">
+      <div class="preview-inner">
+        <div class="preview-header">
+          <div id="sheet-tabs" class="sheet-tabs" role="tablist"></div>
+          <div class="preview-actions">
+            <span id="sheet-meta" class="mono muted"></span>
+            <button type="button" id="close-preview-btn" class="ghost-btn">Close</button>
+          </div>
+        </div>
+        <div id="issues-strip" class="issues-strip hidden"></div>
+        <div id="table-scroll" class="table-scroll"></div>
+      </div>
+    </section>
+
+    <div class="studio-body">
+      <section id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload Excel or CSV file">
+        <input id="file-input" type="file" accept=".xlsx,.xlsm,.csv" hidden />
+        <div class="dropzone-content">
+          <div class="drop-icon" aria-hidden="true">↑</div>
+          <div>
+            <p class="drop-title">Drop an Excel or CSV file here, or <span class="link-accent">browse</span></p>
+            <p class="drop-sub">Supports <code>.xlsx</code>, <code>.xlsm</code>, and <code>.csv</code> · Auto-scans formula &amp; data errors</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="workbook-strip" class="workbook-strip hidden">
+        <div class="strip-left">
+          <span class="strip-label">Active Workbook</span>
+          <strong id="strip-filename" class="mono"></strong>
+          <span id="strip-stats" class="muted"></span>
+        </div>
+        <div class="strip-actions">
+          <button type="button" id="strip-fix-all-btn" class="accent-outline-btn hidden">Fix Detected Errors</button>
+          <button type="button" id="replace-file-btn" class="ghost-btn">Replace File</button>
+        </div>
+      </section>
+
+      <section id="chat-thread" class="chat-thread" aria-live="polite">
+        <div id="empty-state" class="empty-state">
+          <h2>Ask anything about Excel, or upload a sheet to fix.</h2>
+          <p class="muted">
+            Get formula help right here in chat, or ask me to clean, repair, and export your workbook using Python in the background.
+          </p>
+          <div class="quick-prompts">
+            <button type="button" class="prompt-chip" data-prompt="Scan my uploaded file and explain any formula or data errors you find.">
+              Explain errors in my sheet
+            </button>
+            <button type="button" class="prompt-chip" data-prompt="Fix all formula errors using IFERROR and clean leading/trailing whitespace, then save the file.">
+              Fix errors &amp; clean whitespace
+            </button>
+            <button type="button" class="prompt-chip" data-prompt="How do I write an XLOOKUP with a fallback value when a match isn't found?">
+              XLOOKUP formula syntax
+            </button>
+            <button type="button" class="prompt-chip" data-prompt="Remove duplicate rows and standardize date columns, then save the updated file.">
+              Deduplicate &amp; standardize
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <footer class="composer-wrap">
+        <form id="chat-form" class="composer">
+          <button type="button" id="attach-btn" class="icon-square-btn" title="Upload Excel or CSV file" aria-label="Upload file">
+            +
+          </button>
+          <textarea
+            id="chat-input"
+            rows="1"
+            placeholder="Ask an Excel question or describe how to fix your file..."
+            aria-label="Excel prompt"
+          ></textarea>
+          <button type="submit" id="send-btn" class="send-btn" title="Send message" aria-label="Send message">
+            →
+          </button>
+        </form>
+      </footer>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
