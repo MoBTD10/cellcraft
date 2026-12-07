@@ -4,6 +4,7 @@ const DEFAULT_BACKEND_URL = "";
 
 const KEY_STORAGE = "cellcraft_openrouter_key";
 const BACKEND_STORAGE = "cellcraft_backend_url";
+const THEME_STORAGE = "cellcraft_theme";
 
 const queryBackend = new URLSearchParams(window.location.search).get("backend");
 const initialBackend = (
@@ -33,6 +34,8 @@ const els = {
   toggleKeyVis: document.getElementById("toggle-key-vis"),
   verifyBtn: document.getElementById("verify-btn"),
   keyError: document.getElementById("key-error"),
+  gateThemeToggle: document.getElementById("gate-theme-toggle"),
+  themeToggleBtn: document.getElementById("theme-toggle-btn"),
   changeKeyBtn: document.getElementById("change-key-btn"),
 
   dropzone: document.getElementById("dropzone"),
@@ -582,6 +585,31 @@ els.chatForm.addEventListener("submit", (e) => {
   e.preventDefault();
   sendMessage(els.chatInput.value);
 });
+
+function applyTheme(theme) {
+  const isDark = theme === "dark";
+  document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
+  const label = isDark ? "Light mode" : "Dark mode";
+  [els.gateThemeToggle, els.themeToggleBtn].forEach((btn) => {
+    if (!btn) return;
+    btn.textContent = label;
+    btn.setAttribute("aria-pressed", String(isDark));
+  });
+}
+
+function toggleTheme() {
+  const current = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+  const next = current === "dark" ? "light" : "dark";
+  localStorage.setItem(THEME_STORAGE, next);
+  applyTheme(next);
+}
+
+const savedTheme = localStorage.getItem(THEME_STORAGE);
+const preferredTheme = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+applyTheme(savedTheme || preferredTheme);
+
+if (els.gateThemeToggle) els.gateThemeToggle.addEventListener("click", toggleTheme);
+if (els.themeToggleBtn) els.themeToggleBtn.addEventListener("click", toggleTheme);
 
 // Initialize view based on existing sessionStorage key
 els.backendUrlInput.value = state.backendUrl;
