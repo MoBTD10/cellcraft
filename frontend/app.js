@@ -1,6 +1,6 @@
-// Change this to your deployed backend URL before publishing to GitHub Pages,
-// e.g. "https://your-cellcraft-backend.onrender.com" (no trailing slash).
-const DEFAULT_BACKEND_URL = "http://127.0.0.1:8000";
+// Leave empty to use relative same-origin API URLs (e.g. "/api/chat").
+// Set to an explicit backend origin only when hosting the frontend separately.
+const DEFAULT_BACKEND_URL = "";
 
 const KEY_STORAGE = "cellcraft_openrouter_key";
 const BACKEND_STORAGE = "cellcraft_backend_url";
@@ -65,8 +65,9 @@ const els = {
 };
 
 function apiUrl(path) {
-  const base = state.backendUrl.replace(/\/+$/, "");
-  return `${base}${path.startsWith("/") ? path : `/${path}`}`;
+  const normalized = path.startsWith("/") ? path : `/${path}`;
+  const base = (state.backendUrl || "").trim().replace(/\/+$/, "");
+  return base ? `${base}${normalized}` : normalized;
 }
 
 function escapeHtml(str) {
@@ -483,8 +484,8 @@ els.keyForm.addEventListener("submit", async (e) => {
     els.keyError.classList.remove("hidden");
     return;
   }
-  if (!/^https?:\/\/.+/i.test(backend)) {
-    els.keyError.textContent = "Please enter a valid Backend Server URL starting with http:// or https://.";
+  if (backend && !/^https?:\/\/.+/i.test(backend)) {
+    els.keyError.textContent = "Please enter a valid Backend Server URL starting with http:// or https://, or leave it blank for same-origin.";
     els.keyError.classList.remove("hidden");
     return;
   }
@@ -507,10 +508,15 @@ els.keyForm.addEventListener("submit", async (e) => {
     }
     state.apiKey = key;
     sessionStorage.setItem(KEY_STORAGE, key);
-    localStorage.setItem(BACKEND_STORAGE, backend);
+    if (backend) {
+      localStorage.setItem(BACKEND_STORAGE, backend);
+    } else {
+      localStorage.removeItem(BACKEND_STORAGE);
+    }
     showWorkspace();
   } catch (err) {
-    els.keyError.textContent = `Could not reach backend at ${backend}: ${err.message}`;
+    const target = backend || window.location.origin;
+    els.keyError.textContent = `Could not reach backend at ${target}: ${err.message}`;
     els.keyError.classList.remove("hidden");
   } finally {
     els.verifyBtn.disabled = false;
@@ -579,7 +585,7 @@ els.chatForm.addEventListener("submit", (e) => {
 
 // Initialize view based on existing sessionStorage key
 els.backendUrlInput.value = state.backendUrl;
-if (state.apiKey && state.backendUrl) {
+if (state.apiKey) {
   showWorkspace();
 } else {
   showKeyGate();

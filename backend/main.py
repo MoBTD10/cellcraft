@@ -27,6 +27,7 @@ import uuid
 from fastapi import FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 import httpx
 import openpyxl
 from openpyxl.utils import get_column_letter
@@ -797,20 +798,15 @@ def _safe_filename(raw_name: str | None) -> str:
     return cleaned or "workbook.xlsx"
 
 
-@app.get("/")
-async def root_status() -> dict[str, str]:
-    """Root status endpoint confirming the backend API is online."""
+@app.get("/api/health")
+async def health_check() -> dict[str, str]:
+    """Health check endpoint confirming the backend API is online."""
     return {
         "service": "CellCraft AI Excel Helper API",
         "status": "ok",
         "model": QWEN_MODEL_ID,
+        "openrouter_base": OPENROUTER_API_BASE,
     }
-
-
-@app.get("/api/health")
-async def health_check() -> dict[str, str]:
-    """Health check endpoint."""
-    return {"status": "ok", "model": QWEN_MODEL_ID, "openrouter_base": OPENROUTER_API_BASE}
 
 
 @app.post("/api/auth/verify")
@@ -1052,6 +1048,10 @@ async def chat_endpoint(
         "download_url": f"/api/files/{request.session_id}/download",
         "profile": updated_profile,
     }
+
+
+FRONTEND_DIR = Path("frontend") if Path("frontend").is_dir() else BASE_DIR.parent / "frontend"
+app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")
 
 
 if __name__ == "__main__":
